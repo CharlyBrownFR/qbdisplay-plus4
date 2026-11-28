@@ -8,6 +8,8 @@
 Die **QIDI-Firmware bleibt unverändert** (Klipper, Moonraker, Box-Steuerung); ausgetauscht
 wird nur QIDIs Display-Programm. Der Rückweg zur QIDI-Oberfläche ist ein Befehl.
 
+**Neu dabei oder wenig PC-Erfahrung?** → [Anleitung für Einsteiger, Schritt für Schritt](docs/EINSTEIGER.md)
+
 - Druckübersicht mit Fortschritt, Restzeit, Farbwechsel-Schritten und Temperaturen
 - **QIDI Box** direkt am Display: Slots laden, entladen, auswerfen, Material/Farbe/Hersteller
   zuordnen, RFID lesen, „in der Düse“ auf einen Blick
@@ -35,6 +37,8 @@ wird nur QIDIs Display-Programm. Der Rückweg zur QIDI-Oberfläche ist ein Befeh
 - Kein laufender Druck während der Installation
 
 ## Installation
+
+Ausführlich mit Erklärungen: [Anleitung für Einsteiger](docs/EINSTEIGER.md).
 
 1. Die neueste `qbdisplay-plus4-<version>.tar.gz` unter **Releases** herunterladen.
 2. Auf den Drucker kopieren und dort entpacken:
@@ -93,6 +97,8 @@ Vorschau ohne Drucker: `python tools/render_all.py` (Bilder in `preview/`).
 `qbdisplay` replaces the user interface on the built-in touch display of the **QIDI Plus4**.
 The **QIDI firmware stays untouched** (Klipper, Moonraker, box control); only QIDI's display
 program is swapped. Going back to the QIDI UI is one command.
+
+**New to this?** → [Step-by-step beginner guide](docs/EINSTEIGER.md) (German; a browser translation works fine)
 
 - Print overview with progress, time left, colour-change steps and temperatures
 - **QIDI Box** on the display: load, unload, eject slots, assign material/colour/vendor,
