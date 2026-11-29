@@ -69,7 +69,7 @@ Vorweg drei Tipps für das schwarze Befehlsfenster („Terminal“):
 
 1. Öffne [die neueste Version auf GitHub](https://github.com/CharlyBrownFR/qbdisplay-plus4/releases/latest).
 2. Scrolle zu **Assets** und klicke auf die Datei **qbdisplay-plus4-…tar.gz**
-   (z. B. `qbdisplay-plus4-0.6.3.tar.gz`).
+   (z. B. `qbdisplay-plus4-0.6.4.tar.gz`).
 3. Die Datei landet in deinem Ordner **Downloads**. **Nicht entpacken**, sie bleibt so, wie sie ist.
 
 Liegt dort von früher schon eine ältere qbdisplay-Datei, lösche sie vorher. Es soll nur eine im
@@ -89,7 +89,7 @@ Es öffnet sich ein dunkles Fenster mit einer Zeile wie `PS C:\Users\Name\Downlo
 Tippe diesen Befehl ein. Nimm dabei die Versionsnummer deiner Datei und setze deine IP ein:
 
 ```
-scp qbdisplay-plus4-0.6.3.tar.gz mks@DRUCKER-IP:~
+scp qbdisplay-plus4-0.6.4.tar.gz mks@DRUCKER-IP:~
 ```
 
 Tipp: Tippe nur `scp qbd` und drücke die **Tab-Taste** (↹ links neben Q). Windows ergänzt den

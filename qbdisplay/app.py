@@ -46,6 +46,8 @@ log = logging.getLogger(__name__)
 
 FREE_TIMEOUT = 300       # Notbewegung endet nach so vielen Sekunden ohne Eingabe
 EJECT_TIMEOUT = 300      # Alle auswerfen: so lange auf die Antwort je Befehl warten
+BUSY_AFTER = 3           # s: so lange darf ein kurzer Befehl dauern, dann Hinweis 'beschäftigt'
+BOX_DROP_WINDOW = 600    # s: zwei Box-Trennungen in dieser Zeit -> Hinweis auf Wackelkontakt
 
 PAGES = {
     'home': HomePage, 'filament': BoxPage, 'slot_edit': SlotEditPage, 'drying': DryingPage,
@@ -107,6 +109,9 @@ class App(object):
         self._eject_next = 0.0       # frühestens dann den nächsten Schritt
         self._eject_sent = 0.0
         self._box_heat = {}          # Box -> Zeitpunkt, zu dem ihre Heizung zuletzt lief
+        self._quick = {}             # kurzer Befehl unterwegs -> [gesendet, Hinweis gezeigt]
+        self._units_prev = None      # angeschlossene Boxen beim letzten Status (None = unbekannt)
+        self._box_drops = {}         # Box -> Zeitpunkte, zu denen sie getrennt wurde
         self._eject_done = []
         # Sprache: in der Oberfläche gewählt (Zustandsdatei) vor Vorgabe aus der Konfiguration
         i18n.set_language(model.read_state(self.state_file).get('language')
@@ -219,6 +224,11 @@ class App(object):
     @property
     def toolchange(self):
         return self._cached('tc', lambda: self.toolchange_tracker.view(self.st, self.now))
+
+    @property
+    def busy(self):
+        """Ein kurzer Befehl wartet schon länger auf Klipper (Hinweis wurde gezeigt)."""
+        return any(e[1] for e in self._quick.values())
 
     @property
     def toast(self):
@@ -374,15 +384,25 @@ class App(object):
     # Befehle an Klipper
     # ==================================================================
     def gcode(self, script, label=None, on_done=None, retry=None, context=None,
-              on_error=None):
-        """G-Code senden. Fehler -> Fehlerdialog (Box-Befehle) bzw. Hinweis."""
+              on_error=None, quick=False, once=False):
+        """G-Code senden. Fehler -> Fehlerdialog (Box-Befehle) bzw. Hinweis.
+        quick: sollte sofort laufen; hängt er (Klipper wartet z. B. aufs Aufheizen), kommt
+        nach BUSY_AFTER s ein Hinweis. once: derselbe Befehl wird nicht erneut geschickt,
+        solange er noch wartet (Mehrfach-Tippen)."""
+        if once and script in self._quick:
+            self.notify(_('Wartet noch auf den Drucker ...'), 'info', 3.0)
+            return
         log.info('G-Code: %s', script.replace('\n', ' | '))
         if self.rpc is None:
             return
+        if quick or once:
+            self._quick[script] = [self.now, False]
         if label:
             self.notify(label, 'info', 3.0)
 
         def done(res, err):
+            if self._quick.pop(script, [0, False])[1] and not err:
+                self.notify(_('Ausgeführt'), 'info', 2.0)
             if err:
                 log.warning('G-Code-Fehler (%s): %s', script, err)
                 if retry is not None or context is not None:
@@ -429,10 +449,17 @@ class App(object):
         if gate is None or gate < 0 or gate >= len(self.slots):
             return None
         s = self.slots[gate]
-        if not model.dry_sensitive(s.material, self.gate_box_max(gate)):
-            return None
         unit = gate // 4
         temp = self.unit_climate(unit)[0]
+        bm = self.gate_box_max(gate)
+        if not model.dry_sensitive(s.material, bm):
+            # z. B. PETG/ASA: nur warnen, wenn die Box über QIDIs Grenze liegt
+            if s.material and bm and temp is not None and temp > bm:
+                return _('Die Box ist %d °C warm, über QIDIs Grenze von %d °C für %s. Das '
+                         'Filament kann in den Schläuchen am Boxboden weich sein und klemmen '
+                         '- besser abkühlen lassen.') % (
+                    int(round(temp)), bm, model.base_type(s.material))
+            return None
         since = self._box_heat.get(unit)
         mins = None if since is None else (self.now - since) / 60.0
         hot = temp is not None and temp > model.COOL_TEMP
@@ -461,6 +488,44 @@ class App(object):
         if not head and lg is not None:
             return 'missing'
         return None
+
+    def _track_box_online(self):
+        """Box getrennt/wieder da melden; mehrfach kurz getrennt -> Wackelkontakt-Hinweis.
+        Zählt nur bei laufendem Klipper (ein Neustart trennt alle Boxen kurz)."""
+        if not self.connected or self.st.get('webhooks', 'state', 'ready') != 'ready':
+            self._units_prev = None
+            return
+        cur = set(self.box_units)
+        prev, self._units_prev = self._units_prev, cur
+        if prev is None:
+            return
+        now = self.now
+        for u in sorted(prev - cur):
+            drops = [t for t in self._box_drops.get(u, []) if now - t < BOX_DROP_WINDOW]
+            drops.append(now)
+            self._box_drops[u] = drops
+            log.warning('Box %d getrennt (%d-mal in %d min)', u + 1, len(drops),
+                        BOX_DROP_WINDOW // 60)
+            if len(drops) >= 2 and self.dialog is None:
+                self._toast = None
+                self.info(_('Box %d trennt sich wiederholt') % (u + 1),
+                          _('Die Box hat in den letzten %d min %d-mal die Verbindung verloren. '
+                            'Meist ist das ein Wackelkontakt: Kabel und Stecker zwischen Box '
+                            'und Drucker prüfen und fest einstecken.')
+                          % (BOX_DROP_WINDOW // 60, len(drops)))
+            else:
+                self.notify(_('Box %d getrennt') % (u + 1), 'warn', 8.0)
+        for u in sorted(cur - prev):
+            if u in self._box_drops:
+                self.notify(_('Box %d wieder verbunden') % (u + 1), 'info', 5.0)
+
+    def _track_busy(self):
+        for script, entry in list(self._quick.items()):
+            if not entry[1] and self.now - entry[0] >= BUSY_AFTER:
+                entry[1] = True
+                log.info('G-Code wartet: %s', script.replace('\n', ' | '))
+                self.notify(_('Drucker ist beschäftigt (z. B. Aufheizen) - wird danach '
+                              'ausgeführt.'), 'info', 6.0)
 
     def _track_box_heat(self):
         for unit in self.box_units:
@@ -879,12 +944,12 @@ class App(object):
     def set_temperature(self, key, value):
         name = 'extruder' if key == 'extruder' else (
             'heater_bed' if key == 'heater_bed' else self.heater_object(key).split()[-1])
-        self.gcode('SET_HEATER_TEMPERATURE HEATER=%s TARGET=%d' % (name, value))
+        self.gcode('SET_HEATER_TEMPERATURE HEATER=%s TARGET=%d' % (name, value), once=True)
 
     def toggle_light(self):
         pin = self.cfg.get('printer', 'light_pin')
         on = bool(self.st.get('output_pin ' + pin, 'value', 0))
-        self.gcode('SET_PIN PIN=%s VALUE=%d' % (pin, 0 if on else 1))
+        self.gcode('SET_PIN PIN=%s VALUE=%d' % (pin, 0 if on else 1), once=True)
 
     # --- Bewegen -----------------------------------------------------------------
     def jog(self, axis, dist):
@@ -973,7 +1038,7 @@ class App(object):
 
     def cycle_fan(self, name, speed):
         nxt = 0.5 if speed < 0.25 else (1.0 if speed < 0.75 else 0.0)
-        self.gcode(model.fan_gcode(name, nxt))
+        self.gcode(model.fan_gcode(name, nxt), once=True)
 
     # --- System --------------------------------------------------------------
     def confirm_gcode(self, title, question, gcode):
@@ -1475,6 +1540,7 @@ class App(object):
         now = self.now
         self.toolchange_tracker.update(self.st, now)
         self.drying_tracker.update(self.climate[1], now)
+        self._track_box_online()
         if not self.has_box and self.page_name in ('drying', 'slot_edit'):
             # Box im Betrieb abgezogen: zurück auf die Filament-Seite (dort nur externe Spule)
             self.page_name = 'filament'
@@ -1587,6 +1653,7 @@ class App(object):
         self._check_free_move()
         self._eject_step()
         self._track_box_heat()
+        self._track_busy()
         if self._toast and self._toast[2] < now:
             self._toast = None
             self.mark_dirty()

@@ -443,6 +443,7 @@ def _qidi_status(app, boxes, loaded):
         for k in ('heater_generic unit0_heater', 'temperature_sensor unit0_Env'):
             data.pop(k, None)
     app.st = model.Status(data)
+    app._units_prev = None     # neuer Ausgangszustand, keine Trennung
     app._status_changed()
 
 
@@ -461,6 +462,7 @@ def s_print_no_box(app):
     _printing(app, False)
     app.st.data.pop('mmu', None)     # _printing setzt Happy-Hare-Werte; hier QIDI ohne Box
     app.st.update({})
+    app._units_prev = None
     app._status_changed()
     app.go('home')
 
@@ -509,6 +511,25 @@ def s_print_tool_map_missing(app):
     app._meta['front.gcode']['used_extruders'] = [0, 3]
     app.go('files')
     app.confirm_print('front.gcode')
+
+
+def s_tune_busy(app):
+    s_tune(app)
+    app._quick['SET_PIN PIN=caselight VALUE=0'] = [NOW - 5, True]
+
+
+def s_box_drops(app):
+    box = _qidi_box(2, [('PLA Basic', 'PLA', '#151515'), ('PETG Rapido', 'PETG', '#1714B0')])
+    off = _qidi_box(0, [], online=0)
+    _qidi_status(app, [box, off, off, off], '')
+    app.go('filament')
+    for k, on in enumerate((0, 1, 0)):
+        b = copy.deepcopy(app.st.get('box_extras', 'boxes'))
+        b[0]['is_online'] = on
+        app.clock = (lambda t=NOW + 60 * (k + 1): t)
+        app.st.update({'box_extras': {'boxes': b}})
+        app._status_changed()
+    app.clock = lambda: NOW
 
 
 def s_tune_light(app):
@@ -633,4 +654,6 @@ SCENARIOS = [
     ('47_trocknung_qidi_grenze', s_drying_qidi_limit),
     ('48_druck_zuordnung', s_print_tool_map),
     ('49_druck_zuordnung_rack', s_print_tool_map_missing),
+    ('50_anpassen_beschaeftigt', s_tune_busy),
+    ('51_box_wackelkontakt', s_box_drops),
 ]

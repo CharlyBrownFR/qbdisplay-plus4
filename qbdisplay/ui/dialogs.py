@@ -452,22 +452,27 @@ class TuneDialog(Dialog):
         st = ctx.st
         self.frame_box(frame)
 
+        busy = ctx.busy
+
         def paint_t(c, r):
-            c.text(r.x, r.y, r.w, 30, _('Druck anpassen'), F.TITLE, 'text', 'surface')
-        frame.region('dlg.title', Rect(b.x + 24, b.y + 18, b.w - 48, 30), 0, paint_t,
+            c.text(r.x, r.y, 260, 30, _('Druck anpassen'), F.TITLE, 'text', 'surface')
+            if busy:
+                c.text(r.x + 260, r.y + 4, r.w - 260, 24, _('Wartet auf den Drucker ...'),
+                       F.LBL, 'warn', 'surface', 'right')
+        frame.region('dlg.title', Rect(b.x + 24, b.y + 18, b.w - 48, 30), busy, paint_t,
                      clear='surface')
         speed = int(round((st.get('gcode_move', 'speed_factor', 1.0) or 1.0) * 100))
         flow = int(round((st.get('gcode_move', 'extrude_factor', 1.0) or 1.0) * 100))
         zoff = (st.get('gcode_move', 'homing_origin') or [0, 0, 0, 0])[2]
         rows = [('speed', _('Geschwindigkeit'), '%d %%' % speed,
-                 lambda: ctx.gcode('M220 S%d' % max(10, speed - 10)),
-                 lambda: ctx.gcode('M220 S%d' % min(300, speed + 10))),
+                 lambda: ctx.gcode('M220 S%d' % max(10, speed - 10), once=True),
+                 lambda: ctx.gcode('M220 S%d' % min(300, speed + 10), once=True)),
                 ('flow', _('Fluss'), '%d %%' % flow,
-                 lambda: ctx.gcode('M221 S%d' % max(50, flow - 2)),
-                 lambda: ctx.gcode('M221 S%d' % min(150, flow + 2))),
+                 lambda: ctx.gcode('M221 S%d' % max(50, flow - 2), once=True),
+                 lambda: ctx.gcode('M221 S%d' % min(150, flow + 2), once=True)),
                 ('z', _('Z-Versatz (Babystep)'), decimal('%+.3f mm' % zoff),
-                 lambda: ctx.gcode('SET_GCODE_OFFSET Z_ADJUST=-0.02 MOVE=1'),
-                 lambda: ctx.gcode('SET_GCODE_OFFSET Z_ADJUST=0.02 MOVE=1'))]
+                 lambda: ctx.gcode('SET_GCODE_OFFSET Z_ADJUST=-0.02 MOVE=1', quick=True),
+                 lambda: ctx.gcode('SET_GCODE_OFFSET Z_ADJUST=0.02 MOVE=1', quick=True))]
         for i, (key, label, val, dec, inc) in enumerate(rows):
             y = b.y + 62 + i * 76
             rr = Rect(b.x + 24, y, b.w - 48, 64)

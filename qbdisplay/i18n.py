@@ -724,6 +724,22 @@ EN = {
     'Pink': 'Pink',
     'Holzbraun': 'Wood brown',
     'Braun': 'Brown',
+    'Wartet noch auf den Drucker ...': 'Still waiting for the printer ...',
+    'Wartet auf den Drucker ...': 'Waiting for the printer ...',
+    'Ausgeführt': 'Done',
+    'Drucker ist beschäftigt (z. B. Aufheizen) - wird danach ausgeführt.':
+        'Printer is busy (e.g. heating) - will run afterwards.',
+    'Die Box ist %d °C warm, über QIDIs Grenze von %d °C für %s. Das Filament kann in den '
+    'Schläuchen am Boxboden weich sein und klemmen - besser abkühlen lassen.':
+        'The box is %d °C warm, above QIDI\'s limit of %d °C for %s. The filament in the '
+        'tubes on the box floor can be soft and jam - better let it cool down.',
+    'Box %d trennt sich wiederholt': 'Box %d keeps disconnecting',
+    'Die Box hat in den letzten %d min %d-mal die Verbindung verloren. Meist ist das ein '
+    'Wackelkontakt: Kabel und Stecker zwischen Box und Drucker prüfen und fest einstecken.':
+        'In the last %d min the box lost the connection %d times. Usually this is a loose '
+        'contact: check the cable and plugs between box and printer and push them in firmly.',
+    'Box %d getrennt': 'Box %d disconnected',
+    'Box %d wieder verbunden': 'Box %d connected again',
     'Elfenbein': 'Ivory',
     'Beige': 'Beige',
 }
