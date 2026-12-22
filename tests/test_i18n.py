@@ -226,3 +226,22 @@ class AppLanguageTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ItalianTest(unittest.TestCase):
+    """Italienische Tabelle: vollstaendig, gleiche Platzhalter, nur ISO-8859-1."""
+
+    def test_complete_and_consistent(self):
+        import re
+        from qbdisplay.i18n import EN, IT
+        self.assertEqual(set(IT), set(EN))
+        spec = re.compile(r'%[-0-9.]*[sd]|%%')
+        for key, val in IT.items():
+            self.assertEqual(sorted(spec.findall(key)), sorted(spec.findall(val)), key)
+            self.assertTrue(all(ord(c) < 256 for c in val), val)
+
+    def test_language_switch(self):
+        self.assertEqual(i18n.set_language('it'), 'it')
+        self.assertEqual(i18n.set_language('Italiano'), 'it')
+        self.assertEqual(i18n._('Bewegen'), 'Muovi')
+        i18n.set_language('de')

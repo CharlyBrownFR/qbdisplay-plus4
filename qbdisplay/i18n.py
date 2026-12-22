@@ -26,7 +26,7 @@ import logging
 log = logging.getLogger(__name__)
 
 DEFAULT = 'de'
-LANGUAGES = (('de', 'Deutsch'), ('en', 'English'))
+LANGUAGES = (('de', 'Deutsch'), ('en', 'English'), ('it', 'Italiano'))
 
 _lang = DEFAULT
 _warned = set()
@@ -44,6 +44,8 @@ def normalize(lang):
         s = 'en'
     elif s.startswith('deutsch') or s.startswith('german'):
         s = 'de'
+    elif s.startswith('italian'):
+        s = 'it'
     s = s.split('_')[0]
     return s if s in dict(LANGUAGES) else None
 
@@ -744,4 +746,6 @@ EN = {
     'Beige': 'Beige',
 }
 
-TABLES = {'en': EN}
+from .i18n_it import IT  # noqa: E402
+
+TABLES = {'en': EN, 'it': IT}

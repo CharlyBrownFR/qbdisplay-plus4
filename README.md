@@ -27,7 +27,7 @@ wird nur QIDIs Display-Programm. Der Rückweg zur QIDI-Oberfläche ist ein Befeh
   Das Display kann keine Bilder laden, das Vorschaubild ist ein Mosaik aus Farbflächen; feiner
   heißt mehr Flächen und damit längere Übertragung beim Seitenwechsel. „Auto“ nimmt die feinste
   Stufe, die noch schnell genug ist.
-- Deutsch und Englisch
+- Deutsch, Englisch und Italienisch (Italiano)
 - Startbild beim Einschalten, startet automatisch
 
 ## Voraussetzungen
@@ -116,7 +116,7 @@ program is swapped. Going back to the QIDI UI is one command.
 - **Adjustable preview image** (from 0.6, System → Display): Fast, Auto, Sharp or Sharpest. The
   display cannot load pictures, so the preview is a mosaic of colour blocks; finer means more blocks
   and a longer transfer when the page changes. "Auto" picks the finest level that is still fast.
-- English and German
+- English, German and Italian
 - Boot screen, starts automatically
 
 ## Requirements
